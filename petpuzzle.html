@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>寵物主人責任拼拼樂</title>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用於在瀏覽器中編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans HK', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* 防止滾動 */
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ==========================================
+        // 0. 圖標組件 (取代 lucide-react 依賴)
+        // ==========================================
+        const Settings = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        );
+        const ArrowRight = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        );
+        const CheckCircle2 = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        );
+        const RotateCcw = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+        );
+
+        // ==========================================
+        // 1. 遊戲資料庫 (11 張圖片與對應責任)
+        // ==========================================
+        const ALL_OPTIONS = [
+            "清理排泄物", "梳理毛髮", "定時餵食", "定期看醫生", 
+            "陪伴玩耍", "帶牠散步", "定期洗澡", "提供舒適環境", "正向訓練"
+        ];
+
+        const MASTER_LEVELS = [
+            { id: 1, title: "情境：清理排泄物", imageUrl: "https://i.imgur.com/uSXchtf.jpg", correctAnswer: "清理排泄物" },
+            { id: 2, title: "情境：梳理毛髮", imageUrl: "https://i.imgur.com/7iHp4Am.jpg", correctAnswer: "梳理毛髮" },
+            { id: 3, title: "情境：梳理毛髮", imageUrl: "https://i.imgur.com/rvDNZrV.jpg", correctAnswer: "梳理毛髮" },
+            { id: 4, title: "情境：定時餵食", imageUrl: "https://i.imgur.com/h0I2Wtg.jpg", correctAnswer: "定時餵食" },
+            { id: 5, title: "情境：定時餵食", imageUrl: "https://i.imgur.com/oZfyJuG.jpg", correctAnswer: "定時餵食" },
+            { id: 6, title: "情境：定期看醫生", imageUrl: "https://i.imgur.com/3Y8VYkK.jpg", correctAnswer: "定期看醫生" },
+            { id: 7, title: "情境：陪伴玩耍", imageUrl: "https://i.imgur.com/WZLzZwL.jpg", correctAnswer: "陪伴玩耍" },
+            { id: 8, title: "情境：陪伴玩耍", imageUrl: "https://i.imgur.com/Cz3Q5cq.jpg", correctAnswer: "陪伴玩耍" },
+            { id: 9, title: "情境：陪伴玩耍", imageUrl: "https://i.imgur.com/ZAPpkvB.jpg", correctAnswer: "陪伴玩耍" },
+            { id: 10, title: "情境：定期看醫生", imageUrl: "https://i.imgur.com/yZwvOst.jpg", correctAnswer: "定期看醫生" },
+            { id: 11, title: "情境：帶牠散步", imageUrl: "https://i.imgur.com/lPNCtSJ.jpg", correctAnswer: "帶牠散步" },
+        ];
+
+        // ==========================================
+        // 2. 主程式 App 元件
+        // ==========================================
+        function App() {
+            const [gameQueue, setGameQueue] = useState([]);
+            const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
+            const [currentOptions, setCurrentOptions] = useState([]);
+            
+            const [boardSlots, setBoardSlots] = useState([null, null, null, null]);
+            const [poolPieces, setPoolPieces] = useState([0, 1, 2, 3]);
+            const [selectedPiece, setSelectedPiece] = useState(null);
+            
+            const [isPuzzleComplete, setIsPuzzleComplete] = useState(false);
+            const [answeredCorrectly, setAnsweredCorrectly] = useState(false);
+            const [wrongAnswer, setWrongAnswer] = useState(null);
+
+            useEffect(() => {
+                startNewGame();
+            }, []);
+
+            const startNewGame = () => {
+                const shuffledLevels = [...MASTER_LEVELS].sort(() => Math.random() - 0.5);
+                setGameQueue(shuffledLevels);
+                setCurrentLevelIdx(0);
+            };
+
+            useEffect(() => {
+                if (gameQueue.length > 0) {
+                    const currentLevel = gameQueue[currentLevelIdx];
+                    
+                    const distractors = ALL_OPTIONS
+                        .filter(opt => opt !== currentLevel.correctAnswer)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3);
+                    
+                    const mixedOptions = [currentLevel.correctAnswer, ...distractors].sort(() => Math.random() - 0.5);
+                    
+                    setCurrentOptions(mixedOptions);
+                    initPuzzle();
+                }
+            }, [currentLevelIdx, gameQueue]);
+
+            const initPuzzle = () => {
+                setBoardSlots([null, null, null, null]);
+                const shuffled = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+                setPoolPieces(shuffled);
+                setSelectedPiece(null);
+                setIsPuzzleComplete(false);
+                setAnsweredCorrectly(false);
+                setWrongAnswer(null);
+            };
+
+            useEffect(() => {
+                if (boardSlots[0] === 0 && boardSlots[1] === 1 && boardSlots[2] === 2 && boardSlots[3] === 3) {
+                    setIsPuzzleComplete(true);
+                    setSelectedPiece(null);
+                } else {
+                    setIsPuzzleComplete(false);
+                }
+            }, [boardSlots]);
+
+            const handleSlotClick = (index) => {
+                if (isPuzzleComplete) return;
+
+                if (selectedPiece) {
+                    if (boardSlots[index] === null) {
+                        const newBoard = [...boardSlots];
+                        newBoard[index] = selectedPiece.id;
+                        setBoardSlots(newBoard);
+
+                        if (selectedPiece.source === 'pool') {
+                            setPoolPieces(poolPieces.filter(id => id !== selectedPiece.id));
+                        } else if (selectedPiece.source === 'board') {
+                            const oldBoard = [...newBoard];
+                            oldBoard[selectedPiece.index] = null;
+                            setBoardSlots(oldBoard);
+                        }
+                        setSelectedPiece(null);
+                    } else {
+                        setSelectedPiece({ id: boardSlots[index], source: 'board', index });
+                    }
+                } else {
+                    if (boardSlots[index] !== null) {
+                        const newBoard = [...boardSlots];
+                        const pieceToReturn = newBoard[index];
+                        newBoard[index] = null;
+                        setBoardSlots(newBoard);
+                        setPoolPieces([...poolPieces, pieceToReturn]);
+                    }
+                }
+            };
+
+            const handlePoolPieceClick = (id) => {
+                if (isPuzzleComplete) return;
+                
+                if (selectedPiece && selectedPiece.id === id) {
+                    setSelectedPiece(null);
+                } else {
+                    setSelectedPiece({ id, source: 'pool' });
+                }
+            };
+
+            const handleAnswerClick = (option) => {
+                if (!isPuzzleComplete || answeredCorrectly) return;
+
+                if (option === gameQueue[currentLevelIdx].correctAnswer) {
+                    setAnsweredCorrectly(true);
+                    setWrongAnswer(null);
+                } else {
+                    setWrongAnswer(option);
+                    setTimeout(() => setWrongAnswer(null), 1000);
+                }
+            };
+
+            const nextLevel = () => {
+                if (currentLevelIdx < gameQueue.length - 1) {
+                    setCurrentLevelIdx(currentLevelIdx + 1);
+                } else {
+                    startNewGame();
+                }
+            };
+
+            const getBackgroundPosition = (id) => {
+                switch (id) {
+                    case 0: return '0% 0%';
+                    case 1: return '100% 0%';
+                    case 2: return '0% 100%';
+                    case 3: return '100% 100%';
+                    default: return '0% 0%';
+                }
+            };
+
+            if (gameQueue.length === 0) {
+                return <div className="flex h-screen w-full items-center justify-center bg-[#e8f4f8] text-xl font-bold text-gray-500">正在準備遊戲...</div>;
+            }
+
+            const currentLevel = gameQueue[currentLevelIdx];
+
+            const renderPiece = (pieceId, isSelected, onClick) => {
+                return (
+                    <div 
+                        onClick={onClick}
+                        className={`relative w-full h-full cursor-pointer transition-all duration-200 
+                            ${isSelected ? 'ring-4 ring-orange-500 scale-90 shadow-xl z-10' : 'hover:scale-105 shadow-md border-2 border-white'}
+                            ${isPuzzleComplete ? 'border-none shadow-none' : ''}`}
+                        style={{
+                            backgroundImage: `url(${currentLevel.imageUrl})`,
+                            backgroundSize: '200% 200%',
+                            backgroundPosition: getBackgroundPosition(pieceId),
+                            backgroundRepeat: 'no-repeat',
+                            backgroundColor: '#fff' 
+                        }}
+                    />
+                );
+            };
+
+            return (
+                <div className="flex h-screen w-full text-gray-800 overflow-hidden select-none bg-[#e8f4f8]">
+                    
+                    {/* ＝＝＝＝ 左側面板 ＝＝＝＝ */}
+                    <div className="w-1/3 h-full bg-[#fae8f0] border-r-4 border-pink-200 flex flex-col items-center p-4 lg:p-6 shadow-xl z-10 relative min-w-[280px] sm:min-w-[300px]">
+                        
+                        <div className="w-full text-center mt-2 mb-6 lg:mb-10 relative">
+                            <div className="absolute top-0 right-0 text-xs font-bold bg-pink-300 text-white px-2 py-1 rounded-full">
+                                {currentLevelIdx + 1} / {gameQueue.length}
+                            </div>
+                            <h1 className="text-xl lg:text-2xl font-bold text-gray-800 tracking-wide border-b-2 border-pink-300 pb-2 lg:pb-4 inline-block mt-4">
+                                做個負責任的主人！<br/>
+                                <span className="text-base lg:text-lg font-normal text-gray-600 mt-2 block">圖中的寵物需要什麼？</span>
+                            </h1>
+                        </div>
+
+                        <div className="flex flex-col w-full space-y-3 lg:space-y-4 flex-grow px-2 lg:px-4">
+                            {currentOptions.map((option, idx) => (
+                                <button
+                                    key={idx}
+                                    disabled={!isPuzzleComplete || answeredCorrectly}
+                                    onClick={() => handleAnswerClick(option)}
+                                    className={`
+                                        px-4 py-3 lg:py-4 rounded-xl text-lg lg:text-xl font-bold text-center transition-all duration-300 shadow-sm border-2
+                                        ${!isPuzzleComplete 
+                                            ? 'bg-[#fdf7cb] text-gray-400 border-white cursor-not-allowed opacity-60' 
+                                            : option === currentLevel.correctAnswer && answeredCorrectly
+                                                ? 'bg-green-400 text-white border-green-500 shadow-lg scale-105'
+                                                : option === wrongAnswer
+                                                    ? 'bg-red-400 text-white border-red-500 animate-[shake_0.5s_ease-in-out]'
+                                                    : 'bg-[#ffeda3] text-gray-800 border-white hover:bg-[#ffe366] hover:shadow-md hover:-translate-y-1'
+                                        }
+                                    `}
+                                    style={{ boxShadow: !isPuzzleComplete ? 'none' : '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                                >
+                                    {option}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="mt-auto mb-4 lg:mb-6 h-12 lg:h-16 flex items-center justify-center">
+                            {!isPuzzleComplete ? (
+                                <p className="text-pink-500 font-bold animate-pulse text-base lg:text-lg">👉 請先完成右邊的拼圖</p>
+                            ) : !answeredCorrectly ? (
+                                <p className="text-orange-500 font-bold text-base lg:text-lg drop-shadow-sm text-center">✅ 拼圖完成！<br/>請在上方選擇正確答案</p>
+                            ) : (
+                                <div className="text-green-600 font-bold text-lg lg:text-xl flex items-center bg-green-100 px-4 py-2 rounded-xl border border-green-300">
+                                    <CheckCircle2 className="w-5 h-5 lg:w-6 lg:h-6 mr-2" /> 答對了！
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* ＝＝＝＝ 右側主畫面 ＝＝＝＝ */}
+                    <div 
+                        className="w-2/3 h-full relative flex flex-col p-4 lg:p-8"
+                        style={{
+                            backgroundColor: '#e6f4f4',
+                            backgroundImage: `
+                                linear-gradient(45deg, #dcf0f0 25%, transparent 25%, transparent 75%, #dcf0f0 75%, #dcf0f0),
+                                linear-gradient(45deg, #dcf0f0 25%, transparent 25%, transparent 75%, #dcf0f0 75%, #dcf0f0)
+                            `,
+                            backgroundSize: '40px 40px',
+                            backgroundPosition: '0 0, 20px 20px'
+                        }}
+                    >
+                        
+                        <div className="absolute top-4 right-4 lg:top-6 lg:right-6 flex gap-2 lg:gap-4 z-20">
+                            <button onClick={initPuzzle} className="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center text-orange-500 shadow-md border-2 border-orange-200 hover:bg-orange-50 transition-transform hover:scale-105" title="重置拼圖">
+                                <RotateCcw className="w-5 h-5 lg:w-7 lg:h-7" />
+                            </button>
+                            <button className="w-10 h-10 lg:w-12 lg:h-12 bg-orange-500 rounded-full flex items-center justify-center text-white shadow-md border-2 border-white hover:bg-orange-600 transition-transform hover:scale-105">
+                                <Settings className="w-5 h-5 lg:w-7 lg:h-7" />
+                            </button>
+                        </div>
+
+                        {/* 拼圖主板容器 */}
+                        <div className="flex-1 w-full min-h-0 relative z-10 flex flex-col justify-center items-center mt-8 lg:mt-4">
+                            <div className={`grid grid-cols-2 grid-rows-2 w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[360px] md:h-[360px] lg:w-[420px] lg:h-[420px] p-1 gap-1
+                                ${isPuzzleComplete ? 'bg-white shadow-[0_0_40px_rgba(255,255,255,0.8)] border-4 border-white rounded-xl' : 'bg-white/60 shadow-inner border-2 border-white rounded-lg'}`}
+                            >
+                                {[0, 1, 2, 3].map((slotIndex) => {
+                                    const pieceId = boardSlots[slotIndex];
+                                    const isSelected = selectedPiece?.source === 'board' && selectedPiece?.index === slotIndex;
+                                    return (
+                                        <div 
+                                            key={slotIndex} 
+                                            className={`w-full h-full relative flex items-center justify-center overflow-hidden
+                                                ${!isPuzzleComplete && !pieceId ? 'bg-yellow-50/50 hover:bg-yellow-100 cursor-pointer' : ''}`}
+                                            onClick={() => handleSlotClick(slotIndex)}
+                                        >
+                                            {pieceId !== null ? (
+                                                renderPiece(pieceId, isSelected, () => handleSlotClick(slotIndex))
+                                            ) : (
+                                                <div className="w-full h-full border border-dashed border-gray-300 opacity-50" />
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* 底部碎片資源池 */}
+                        <div className="h-[100px] sm:h-[120px] lg:h-[140px] w-full flex justify-center items-center mb-2 lg:mb-4">
+                            {!isPuzzleComplete && (
+                                <div className="flex gap-2 sm:gap-4 p-2 lg:p-4">
+                                    {poolPieces.map((pieceId) => (
+                                        <div 
+                                            key={pieceId} 
+                                            className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 flex-shrink-0 shadow-lg border-2 border-white bg-white"
+                                        >
+                                            {renderPiece(pieceId, selectedPiece?.source === 'pool' && selectedPiece?.id === pieceId, () => handlePoolPieceClick(pieceId))}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 右下角按鈕 */}
+                        <div className="absolute bottom-4 right-4 lg:bottom-6 lg:right-6 z-20">
+                            <button 
+                                onClick={nextLevel}
+                                className={`flex items-center px-4 py-2 lg:px-6 lg:py-3 rounded-xl font-bold text-white shadow-md border-4 transition-transform hover:scale-105
+                                    ${answeredCorrectly 
+                                        ? 'bg-orange-500 border-white animate-bounce' 
+                                        : 'bg-orange-400 border-white hover:bg-orange-500'}`}
+                            >
+                                {answeredCorrectly ? (currentLevelIdx === gameQueue.length - 1 ? '重新開始' : '下一關') : '略過'} 
+                                <ArrowRight className="w-5 h-5 lg:w-6 lg:h-6 ml-2" />
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
